@@ -1,0 +1,22 @@
+@baseUrl = http://localhost:8101
+@analista = 1799999901
+
+GET {{baseUrl}}/actuator/health
+Accept: application/json
+
+###
+
+GET {{baseUrl}}/v3/api-docs
+Accept: application/json
+
+###
+
+POST {{baseUrl}}/api/v1/consultas
+Content-Type: application/json
+X-Identificacion: {{analista}}
+X-Rol: ANALISTA
+
+{
+  "identificacion": "1721001400",
+  "motivo": "Consulta de admisión"
+}
