@@ -1,0 +1,41 @@
+name: bq-buro
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: dbBuro
+      POSTGRES_PASSWORD: ${BURO_POSTGRES_PASSWORD:?Definir BURO_POSTGRES_PASSWORD en .env}
+      APP_PASSWORD: ${BURO_DB_PASSWORD:?Definir BURO_DB_PASSWORD en .env}
+    volumes:
+      - datos:/var/lib/postgresql
+      - ./database/iniciar-docker.sh:/docker-entrypoint-initdb.d/iniciar-docker.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d dbBuro"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  buro:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${BURO_HTTP_PORT:-8101}:8101"
+      - "127.0.0.1:${BURO_GRPC_PORT:-9101}:9101"
+    environment:
+      HTTP_ADDRESS: 0.0.0.0
+      GRPC_ADDRESS: 0.0.0.0
+      GRPC_LOCAL: "true"
+      DB_MIGRAR: "true"
+      DB_URL: jdbc:postgresql://postgres:5432/dbBuro
+      DB_USER: ms_buro
+      DB_PASSWORD: ${BURO_DB_PASSWORD}
+      IDENTIDAD_GRPC: ${IDENTIDAD_GRPC:-host.docker.internal:9109}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8101/actuator/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+      start_period: 30s
+volumes:
+  datos:

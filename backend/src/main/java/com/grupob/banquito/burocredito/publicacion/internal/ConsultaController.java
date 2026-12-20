@@ -12,8 +12,10 @@ import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,11 +27,16 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/v1/consultas")
 @Tag(name = "Buró de crédito", description = "Consulta para analistas activos. Requiere Identidad.")
-@ApiResponse(responseCode = "400", description = "Datos inválidos")
-@ApiResponse(responseCode = "401", description = "Falta identificación o rol, o la sesión no es válida")
-@ApiResponse(responseCode = "403", description = "Solo para analistas activos")
-@ApiResponse(responseCode = "404", description = "Titular no registrado")
-@ApiResponse(responseCode = "503", description = "Dependencia indispensable no disponible")
+@ApiResponse(responseCode = "400", description = "Datos inválidos",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+@ApiResponse(responseCode = "401", description = "Falta identificación o rol, o la sesión no es válida",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+@ApiResponse(responseCode = "403", description = "Solo para analistas activos",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+@ApiResponse(responseCode = "404", description = "Titular no registrado",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+@ApiResponse(responseCode = "503", description = "Dependencia indispensable no disponible",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
 class ConsultaController {
 
     private final ConsultaTitular consultas;
@@ -53,7 +60,8 @@ class ConsultaController {
             @RequestHeader(value = "X-Identificacion", required = false) String identificacion,
             @Parameter(required = true, example = "ANALISTA")
             @RequestHeader(value = "X-Rol", required = false) String rol,
-            @Valid @RequestBody PeticionConsulta peticion) {
+            @Valid @RequestBody PeticionConsulta peticion, HttpServletRequest request) {
+        request.setAttribute("titularConsultado", peticion.identificacion());
         acceso.verificar(identificacion, rol);
         var resultado = consultas.consultar(peticion.identificacion(), identificacion, peticion.motivo())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Titular no registrado."));

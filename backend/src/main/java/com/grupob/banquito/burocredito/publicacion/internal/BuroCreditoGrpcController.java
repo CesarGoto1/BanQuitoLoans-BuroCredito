@@ -14,7 +14,10 @@ class BuroCreditoGrpcController extends BuroCreditoGrpc.BuroCreditoImplBase {
 
     private final ConsultaTitular consultas;
 
-    BuroCreditoGrpcController(ConsultaTitular consultas) {
+    private final RegistroRechazos rechazos;
+
+    BuroCreditoGrpcController(ConsultaTitular consultas, RegistroRechazos rechazos) {
+        this.rechazos = rechazos;
         this.consultas = consultas;
     }
 
@@ -23,6 +26,7 @@ class BuroCreditoGrpcController extends BuroCreditoGrpc.BuroCreditoImplBase {
         try {
             var perfil = consultas.consultar(peticion.getIdentificacion(), peticion.getConsumidor(), peticion.getMotivo());
             if (perfil.isEmpty()) {
+                rechazos.registrar("GRPC", "NOT_FOUND", peticion.getConsumidor(), peticion.getIdentificacion());
                 respuesta.onError(Status.NOT_FOUND.withDescription("Titular no registrado.").asRuntimeException());
                 return;
             }
@@ -35,8 +39,10 @@ class BuroCreditoGrpcController extends BuroCreditoGrpc.BuroCreditoImplBase {
                     .build());
             respuesta.onCompleted();
         } catch (IllegalArgumentException ex) {
+            rechazos.registrar("GRPC", "INVALID_ARGUMENT", peticion.getConsumidor(), peticion.getIdentificacion());
             respuesta.onError(Status.INVALID_ARGUMENT.withDescription(ex.getMessage()).asRuntimeException());
         } catch (DataAccessException ex) {
+            rechazos.registrar("GRPC", "UNAVAILABLE", peticion.getConsumidor(), peticion.getIdentificacion());
             respuesta.onError(Status.UNAVAILABLE.withDescription("Buró no disponible.").asRuntimeException());
         }
     }

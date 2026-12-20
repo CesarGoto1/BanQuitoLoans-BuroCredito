@@ -1,0 +1,46 @@
+@baseUrl = http://localhost:8101/api/v1
+@analista = 1799999901
+@idObligacion = 1
+@idSolicitud = 1
+
+POST {{baseUrl}}/cargas
+X-Identificacion: {{analista}}
+X-Rol: ANALISTA
+Content-Type: multipart/form-data; boundary=datos
+
+--datos
+Content-Disposition: form-data; name="archivo"; filename="BURO_202612.txt"
+Content-Type: text/plain
+
+< ../../database/BURO_202612.txt
+--datos--
+
+###
+
+GET {{baseUrl}}/titulares/1700000001/reporte
+X-Identificacion: {{analista}}
+X-Rol: ANALISTA
+
+###
+
+POST {{baseUrl}}/titulares/1700000001/rectificaciones
+X-Identificacion: {{analista}}
+X-Rol: ANALISTA
+Content-Type: application/json
+
+{"idObligacion":{{idObligacion}},"campo":"saldo","valorPropuesto":"2000.00","motivo":"Revisión de saldo de prueba"}
+
+###
+
+GET {{baseUrl}}/rectificaciones/{{idSolicitud}}
+X-Identificacion: {{analista}}
+X-Rol: ANALISTA
+
+###
+
+PATCH {{baseUrl}}/rectificaciones/{{idSolicitud}}
+X-Identificacion: {{analista}}
+X-Rol: ANALISTA
+Content-Type: application/json
+
+{"decision":"ACEPTADA","observacion":"Corrección verificada en el ejercicio"}
